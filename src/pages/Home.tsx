@@ -68,7 +68,19 @@ export default function Home() {
       {/* Today's word, set like a dictionary entry */}
       {todays && (
         <article className="flex flex-col gap-2" aria-labelledby="todays-word">
-          <span className="smallcaps text-sm text-green">Today's word</span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="smallcaps text-sm text-green">Today's word</span>
+            <Link
+              to={`/words/${todays.id}/edit`}
+              aria-label={`Edit ${todays.word}`}
+              className="-my-2 -mr-2 inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-[15px] text-green underline-offset-2 hover:underline"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19zM14.5 6l3.5 3.5" />
+              </svg>
+              Edit
+            </Link>
+          </div>
           <h1 id="todays-word" className="break-words text-6xl leading-none">
             {todays.word}
           </h1>
