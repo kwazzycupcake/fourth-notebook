@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import type { DefinitionOption } from '../lib/dictionary'
 import type { PartOfSpeech, SourceType } from '../lib/types'
 import { validateForm, type FormValues } from '../lib/wordForm'
@@ -63,10 +64,10 @@ export default function WordForm({
       meanings: [o.definition, ...values.meanings.slice(1)],
       partOfSpeech: o.partOfSpeech ?? values.partOfSpeech,
       // Swap the example too, unless you wrote your own.
-      example: exampleIsFromDictionary ? (o.example ?? '') : values.example,
+      examples: exampleIsFromDictionary ? [o.example ?? '', ...values.examples.slice(1)] : values.examples,
     })
 
-  const exampleIsFromDictionary = !values.example.trim() || definitionOptions.some((d) => d.example === values.example)
+  const exampleIsFromDictionary = !values.examples[0]?.trim() || definitionOptions.some((d) => d.example === values.examples[0])
 
   const otherDefinitions = definitionOptions.filter((o) => o.definition !== values.meanings[0])
 
@@ -177,18 +178,49 @@ export default function WordForm({
       </div>
 
       {/* Example */}
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="example" className={label}>
-          Example sentence
+      <div className="flex flex-col gap-2">
+        <label htmlFor="example-0" className={label}>
+          {values.examples.length > 1 ? 'Example sentences' : 'Example sentence'}
         </label>
-        <textarea
-          id="example"
-          className={`${field} italic`}
-          rows={2}
-          value={values.example}
-          onChange={(e) => set('example', e.target.value)}
-          placeholder="A sentence using the word (optional)"
-        />
+        {values.examples.map((s, i) => (
+          <div key={i} className="flex flex-col gap-1">
+            {i > 0 && (
+              <div className="flex items-center justify-between">
+                <label htmlFor={`example-${i}`} className="text-sm text-muted">
+                  Sentence {i + 1}
+                </label>
+                <button
+                  type="button"
+                  aria-label={`Remove sentence ${i + 1}`}
+                  className="text-sm text-muted underline-offset-2 hover:text-green hover:underline"
+                  onClick={() => set('examples', values.examples.filter((_, j) => j !== i))}
+                >
+                  Remove
+                </button>
+              </div>
+            )}
+            <textarea
+              id={`example-${i}`}
+              // Grows with the sentence, so long ones aren't cut off.
+              className={`${field} field-sizing-content min-h-[4.5rem] italic`}
+              rows={2}
+              value={s}
+              onChange={(e) => set('examples', values.examples.map((x, j) => (j === i ? e.target.value : x)))}
+              placeholder={i === 0 ? 'A sentence using the word (optional)' : 'Another sentence'}
+            />
+          </div>
+        ))}
+        <button
+          type="button"
+          className="self-start text-[15px] text-green underline-offset-2 hover:underline"
+          onClick={() => {
+            // Put the cursor in the new box, ready to type.
+            flushSync(() => set('examples', [...values.examples, '']))
+            document.getElementById(`example-${values.examples.length}`)?.focus()
+          }}
+        >
+          + Add another sentence
+        </button>
       </div>
 
       {/* Source */}

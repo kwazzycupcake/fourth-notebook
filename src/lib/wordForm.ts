@@ -2,6 +2,7 @@
   Converts between what the form shows (plain strings) and a saved Word.
 */
 import type { LookupResult } from './dictionary'
+import { joinExamples, splitExamples } from './examples'
 import type { PartOfSpeech, Source, SourceType, Word, WordInput } from './types'
 
 export type FormValues = {
@@ -9,7 +10,8 @@ export type FormValues = {
   meanings: string[]
   partOfSpeech: PartOfSpeech | ''
   phonetic: string
-  example: string
+  /** One box per sentence. */
+  examples: string[]
   synonyms: string
   antonyms: string
   sourceType: SourceType | ''
@@ -24,7 +26,7 @@ export function emptyForm(word = '', lastSource?: Source): FormValues {
     meanings: [''],
     partOfSpeech: '',
     phonetic: '',
-    example: '',
+    examples: [''],
     synonyms: '',
     antonyms: '',
     sourceType: lastSource?.type ?? '',
@@ -40,7 +42,7 @@ export function formFromWord(w: Word): FormValues {
     meanings: w.meanings.length ? [...w.meanings] : [''],
     partOfSpeech: w.partOfSpeech ?? '',
     phonetic: w.phonetic ?? '',
-    example: w.example ?? '',
+    examples: w.example ? splitExamples(w.example) : [''],
     synonyms: w.synonyms.join(', '),
     antonyms: w.antonyms.join(', '),
     sourceType: w.source?.type ?? '',
@@ -69,7 +71,7 @@ export function formFromLookup(result: LookupResult, base: FormValues): FormValu
     partOfSpeech: pick?.partOfSpeech ?? '',
     phonetic: result.phonetic ?? '',
     // Only use the example that belongs to the chosen definition.
-    example: pick?.example ?? '',
+    examples: [pick?.example ?? ''],
     synonyms: result.synonyms.join(', '),
     antonyms: result.antonyms.join(', '),
   }
@@ -100,7 +102,7 @@ export function formToInput(v: FormValues): WordInput {
     meanings: v.meanings.map((m) => m.trim()).filter(Boolean),
     partOfSpeech: v.partOfSpeech || undefined,
     phonetic: v.phonetic.trim() || undefined,
-    example: v.example.trim() || undefined,
+    example: joinExamples(v.examples),
     synonyms: splitList(v.synonyms),
     antonyms: splitList(v.antonyms),
     source,

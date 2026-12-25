@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { POS_SHORT, describeSource, formatDate } from '../lib/labels'
 import type { Word } from '../lib/types'
+import Examples from './Examples'
 
 function Star({ filled }: { filled: boolean }) {
   return (
@@ -74,7 +75,7 @@ export default function WordEntry({
             </ol>
           )}
 
-          {w.example && <p className="italic">“{w.example}”</p>}
+          <Examples text={w.example} />
 
           {(w.synonyms.length > 0 || w.antonyms.length > 0) && (
             <dl className="flex flex-col gap-1 text-[15px]">

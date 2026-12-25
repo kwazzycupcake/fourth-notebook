@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { ButtonLink } from '../components/Button'
+import Examples from '../components/Examples'
 import Illustration from '../components/Illustration'
 import QuickAdd from '../components/QuickAdd'
 import StoryTeaser from '../components/StoryTeaser'
@@ -86,7 +87,7 @@ export default function Home() {
               </li>
             ))}
           </ol>
-          {todays.example && <p className="italic">“{todays.example}”</p>}
+          <Examples text={todays.example} />
           {describeSource(todays.source) && (
             <p className="text-sm text-muted">Found in {describeSource(todays.source)}</p>
           )}

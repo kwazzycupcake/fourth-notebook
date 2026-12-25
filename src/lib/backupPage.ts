@@ -5,6 +5,7 @@
   file back when you restore it.
 */
 import type { Notebook, Word } from './types'
+import { splitExamples } from './examples'
 import { describeSource, POS_SHORT } from './labels'
 
 /** Marks the hidden data inside the page. Don't change it: old backups use it. */
@@ -23,7 +24,7 @@ function entry(w: Word): string {
       ? `<p>${esc(w.meanings[0])}</p>`
       : `<ol>${w.meanings.map((m) => `<li>${esc(m)}</li>`).join('')}</ol>`
   const lines = [
-    w.example && `<p class="ex">“${esc(w.example)}”</p>`,
+    ...splitExamples(w.example).map((s) => `<p class="ex">“${esc(s)}”</p>`),
     w.synonyms.length > 0 && `<p class="muted">Similar: ${esc(w.synonyms.join(', '))}</p>`,
     w.antonyms.length > 0 && `<p class="muted">Opposite: ${esc(w.antonyms.join(', '))}</p>`,
     w.notes && `<p class="muted">Note: ${esc(w.notes)}</p>`,
@@ -65,7 +66,7 @@ export function renderBackupPage(notebook: Notebook, now = new Date()): string {
   article { padding:12px 0; border-bottom:1px solid #e8e2d3; }
   p, ol { margin:4px 0; } ol { padding-left:22px; }
   .muted { font-size:15px; }
-  .ex { font-style:italic; }
+  .ex { font-style:italic; white-space:pre-line; }
   .kicker { font-variant:small-caps; letter-spacing:.06em; color:#6e7468; font-size:14px; border-bottom:1px solid #22302a; padding-bottom:6px; }
   .note { background:#e8e2d3; border-radius:8px; padding:14px 16px; margin:20px 0; font-size:15px; }
   @media print { .note { display:none } body { background:#fff } }

@@ -51,7 +51,14 @@ describe('wordForm', () => {
       },
       emptyForm('plummet'),
     )
-    expect(v).toMatchObject({ meanings: ['To fall rapidly.'], partOfSpeech: 'verb', example: 'The arrow plummeted to earth.' })
+    expect(v).toMatchObject({ meanings: ['To fall rapidly.'], partOfSpeech: 'verb', examples: ['The arrow plummeted to earth.'] })
+  })
+
+  it('gives each saved example sentence its own box', () => {
+    const w = createWord({ word: 'atone', meanings: ['x'], example: '- One.\n- Two.' })
+    const v = formFromWord(w)
+    expect(v.examples).toEqual(['One.', 'Two.'])
+    expect(formToInput({ ...v, examples: [...v.examples, 'Three.', ''] }).example).toBe('- One.\n- Two.\n- Three.')
   })
 
   it('round-trips a saved word through the form', () => {

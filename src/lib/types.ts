@@ -23,6 +23,7 @@ export type Word = {
   partOfSpeech?: PartOfSpeech
   /** Pronunciation, e.g. /ˈtaɪɹeɪd/ */
   phonetic?: string
+  /** One or more sentences; see examples.ts for how several are written. */
   example?: string
   synonyms: string[]
   antonyms: string[]

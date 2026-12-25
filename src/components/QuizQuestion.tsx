@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { POS_SHORT, describeSource } from '../lib/labels'
 import type { Question } from '../lib/quiz'
+import Examples from './Examples'
 import { btn } from './ui'
 
 const LETTERS = ['a', 'b', 'c', 'd']
@@ -99,7 +100,7 @@ export default function QuizQuestion({
             </p>
             <p>{w.meanings[0]}</p>
             {w.meanings.length > 1 && <p className="text-[15px] text-muted">Also: {w.meanings.slice(1).join('; ')}</p>}
-            {w.example && <p className="mt-1 italic">“{w.example}”</p>}
+            <Examples text={w.example} className="mt-2" />
             {source && <p className="mt-1 text-sm text-muted">You found it in {source}.</p>}
           </div>
         </>
