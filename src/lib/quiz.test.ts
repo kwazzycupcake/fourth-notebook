@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildQuestion, buildQuiz, maskWord, pickWords, practiceWeight } from './quiz'
+import { buildQuestion, buildQuiz, maskWord, modeWords, pickWords, practiceWeight } from './quiz'
 import type { Word } from './types'
 import { createWord } from './words'
 
@@ -79,6 +79,27 @@ describe('picking words', () => {
     const picked = pickWords(library, 10, seeded(5))
     expect(picked).toHaveLength(library.length)
     expect(new Set(picked.map((w) => w.id)).size).toBe(library.length)
+  })
+
+  it('starts from the newest words and works back', () => {
+    const dated = library.map((w, i) => ({ ...w, savedAt: `2026-12-0${i + 1}T10:00:00Z` }))
+    const first = buildQuiz(dated, 'meaning', 3, { mode: 'newest', rng: seeded() }).map((q) => q.word)
+    expect(first.map((w) => w.word)).toEqual(['ubiquitous', 'vie', 'forgo'])
+    const skip = new Set(first.map((w) => w.id))
+    const before = buildQuiz(dated, 'meaning', 3, { mode: 'newest', skip, rng: seeded() }).map((q) => q.word.word)
+    expect(before).toEqual(['atone', 'discretion', 'predicament'])
+  })
+
+  it('finds words never quizzed, and words missed (most missed first)', () => {
+    const at = '2026-12-01T10:00:00Z'
+    const list = [
+      { ...library[0], lastQuizzedAt: at, timesWrong: 1 },
+      { ...library[1], lastQuizzedAt: at, timesRight: 2 },
+      library[2],
+      { ...library[3], lastQuizzedAt: at, timesWrong: 4 },
+    ]
+    expect(modeWords(list, 'unseen').map((w) => w.word)).toEqual(['discretion'])
+    expect(modeWords(list, 'missed').map((w) => w.word)).toEqual(['atone', 'tirade'])
   })
 
   it('builds a quiz from only the words you ask for', () => {

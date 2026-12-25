@@ -7,7 +7,7 @@ import EmptyState from '../components/EmptyState'
 import Illustration from '../components/Illustration'
 import QuizQuestion from '../components/QuizQuestion'
 import { btn } from '../components/ui'
-import { MIN_WORDS, buildQuiz, type Question } from '../lib/quiz'
+import { MIN_WORDS, buildQuiz, modeWords, type Question, type QuizMode } from '../lib/quiz'
 import type { QuizFormat, Word } from '../lib/types'
 import { useNotebook } from '../store/context'
 
@@ -16,6 +16,13 @@ type Answer = { wordId: string; correct: boolean }
 const FORMATS: { value: QuizFormat; title: string; note: string }[] = [
   { value: 'meaning', title: 'Guess the meaning', note: 'See a word, pick what it means.' },
   { value: 'word', title: 'Guess the word', note: 'See a meaning, pick the word.' },
+]
+
+const MODES: { value: QuizMode; title: string; note: string; empty: string }[] = [
+  { value: 'mix', title: 'A good mix', note: 'All your words, leaning on ones you’ve missed.', empty: '' },
+  { value: 'newest', title: 'Newest first', note: 'Your latest words, then the ones before them.', empty: '' },
+  { value: 'unseen', title: 'Not quizzed yet', note: 'Words you’ve never been asked, newest first.', empty: 'You’ve been asked every word.' },
+  { value: 'missed', title: 'Missed before', note: 'Words you got wrong, most missed first.', empty: 'Nothing missed so far.' },
 ]
 
 const LENGTHS = [5, 10, 20]
@@ -40,7 +47,10 @@ export default function Quiz() {
   usePageTitle('The evening quiz')
   const { words, recordQuiz } = useNotebook()
   const [format, setFormat] = useState<QuizFormat>('meaning')
-  const [length, setLength] = useState(10)
+  const [chosenMode, setMode] = useState<QuizMode>('mix')
+  const [length, setLength] = useState<number | 'all'>(10)
+  // Words already asked since you left the setup screen, so "the ones before these" knows where to carry on.
+  const [asked, setAsked] = useState<Set<string>>(new Set())
   const [questions, setQuestions] = useState<Question[] | null>(null)
   const [index, setIndex] = useState(0)
   const [chosenId, setChosenId] = useState<string | null>(null)
@@ -59,8 +69,15 @@ export default function Quiz() {
   }, [save])
   useEffect(() => () => saveRef.current(), [])
 
-  const start = (only?: Word[]) => {
-    const qs = buildQuiz(words, format, length, { only })
+  // Once you've been asked everything, "Not quizzed yet" runs dry: fall back to the mix.
+  const mode = modeWords(words, chosenMode).length > 0 ? chosenMode : 'mix'
+  const pool = modeWords(words, mode)
+  const count = length === 'all' ? pool.length : Math.min(length, pool.length)
+
+  const start = (opts: { only?: Word[]; carryOn?: boolean } = {}) => {
+    const skip = opts.only || opts.carryOn ? asked : new Set<string>()
+    const qs = buildQuiz(words, format, length === 'all' ? words.length : length, { only: opts.only, mode, skip })
+    setAsked(new Set([...skip, ...qs.map((q) => q.word.id)]))
     setQuestions(qs)
     setIndex(0)
     setChosenId(null)
@@ -133,6 +150,9 @@ export default function Quiz() {
   if (questions && finished) {
     const score = answers.filter((a) => a.correct).length
     const missedIds = new Set(answers.filter((a) => !a.correct).map((a) => a.wordId))
+    // What's next in this mode: the words before these, or more of the same kind.
+    const left = mode === 'mix' ? 0 : pool.filter((w) => !asked.has(w.id)).length
+    const nextCount = length === 'all' ? left : Math.min(length, left)
     const missed = questions.map((q) => q.word).filter((w) => missedIds.has(w.id))
     return (
       <div className="flex flex-col gap-6">
@@ -162,11 +182,26 @@ export default function Quiz() {
 
         <div className="flex flex-wrap gap-3">
           {missed.length > 0 && (
-            <button type="button" className={btn.primary} onClick={() => start(missed)}>
+            <button type="button" className={btn.primary} onClick={() => start({ only: missed })}>
               Practise {missed.length === 1 ? 'that word' : `those ${missed.length}`} again
             </button>
           )}
-          <button type="button" className={missed.length > 0 ? btn.secondary : btn.primary} onClick={() => setQuestions(null)}>
+          {nextCount > 0 && (
+            <button
+              type="button"
+              className={missed.length > 0 ? btn.secondary : btn.primary}
+              onClick={() => start({ carryOn: true })}
+            >
+              {mode === 'newest'
+                ? `The ${nextCount === 1 ? 'one' : nextCount} before these →`
+                : `Next ${nextCount === 1 ? 'word' : nextCount} →`}
+            </button>
+          )}
+          <button
+            type="button"
+            className={nextCount > 0 ? btn.quiet : missed.length > 0 ? btn.secondary : btn.primary}
+            onClick={() => setQuestions(null)}
+          >
             New quiz
           </button>
           <Link to="/library" className={btn.quiet}>
@@ -218,7 +253,7 @@ export default function Quiz() {
   }
 
   // ---------- Setup ----------
-  const lengths = LENGTHS.filter((n) => n < words.length)
+  const lengths = LENGTHS.filter((n) => n < pool.length)
   return (
     <div className="flex flex-col gap-8">
       <Masthead right={`${words.length} words`} />
@@ -252,26 +287,50 @@ export default function Quiz() {
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
+        <legend className="smallcaps mb-3 text-sm text-muted">Which words</legend>
+        <div className="grid grid-cols-2 gap-3">
+          {MODES.map((m) => {
+            const on = m.value === mode
+            const size = modeWords(words, m.value).length
+            return (
+              <button
+                key={m.value}
+                type="button"
+                aria-pressed={on}
+                disabled={size === 0}
+                onClick={() => setMode(m.value)}
+                className={`flex flex-col gap-1 rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:p-4 ${
+                  on ? 'border-green bg-green text-paper' : 'border-line bg-card enabled:hover:border-green'
+                }`}
+              >
+                <span className="font-display text-xl font-semibold leading-tight">{m.title}</span>
+                <span className={`text-[15px] leading-snug ${on ? 'text-paper/80' : 'text-muted'}`}>{size === 0 ? m.empty : m.note}</span>
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-3">
         <legend className="smallcaps mb-3 text-sm text-muted">How many words</legend>
         <div className="flex flex-wrap gap-2">
-          {[...lengths, words.length].map((n) => {
-            const on = n === Math.min(length, words.length)
+          {[...lengths, pool.length].map((n) => {
+            const on = n === count
             return (
               <button
                 key={n}
                 type="button"
                 aria-pressed={on}
-                onClick={() => setLength(n)}
+                onClick={() => setLength(n === pool.length ? 'all' : n)}
                 className={`rounded-full border px-4 py-1.5 text-[15px] transition-colors ${
                   on ? 'border-green bg-green text-paper' : 'border-line bg-card hover:border-green'
                 }`}
               >
-                {n === words.length ? `All ${n}` : n}
+                {n === pool.length ? `All ${n}` : n}
               </button>
             )
           })}
         </div>
-        <p className="text-sm text-muted">Words you've missed, or haven't seen in a while, come up more often.</p>
       </fieldset>
 
       <div>

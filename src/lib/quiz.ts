@@ -63,6 +63,23 @@ export function pickWords(words: Word[], count: number, rng: Rng = Math.random, 
   return picked
 }
 
+/** Which words a quiz draws from. */
+export type QuizMode = 'mix' | 'newest' | 'unseen' | 'missed'
+
+const time = (s: string) => Date.parse(s) || 0
+
+/**
+ * The words a mode can use, in the order it asks them.
+ * "mix" has no order of its own: pickWords chooses from all of them.
+ */
+export function modeWords(words: Word[], mode: QuizMode): Word[] {
+  if (mode === 'mix') return words
+  const newest = [...words].sort((a, b) => time(b.savedAt) - time(a.savedAt))
+  if (mode === 'newest') return newest
+  if (mode === 'unseen') return newest.filter((w) => !w.lastQuizzedAt)
+  return newest.filter((w) => w.timesWrong > 0).sort((a, b) => b.timesWrong - a.timesWrong)
+}
+
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Blanks out the word (and simple forms like -s, -ed, -ing) so a definition doesn't give it away. */
@@ -119,9 +136,16 @@ export function buildQuiz(
   library: Word[],
   format: QuizFormat,
   count: number,
-  opts: { rng?: Rng; only?: Word[] } = {},
+  opts: { rng?: Rng; only?: Word[]; mode?: QuizMode; skip?: Set<string> } = {},
 ): Question[] {
   const rng = opts.rng ?? Math.random
-  const targets = opts.only ? shuffle(opts.only, rng) : pickWords(library, count, rng)
+  const mode = opts.mode ?? 'mix'
+  const targets = opts.only
+    ? shuffle(opts.only, rng)
+    : mode === 'mix'
+      ? pickWords(library, count, rng)
+      : modeWords(library, mode)
+          .filter((w) => !opts.skip?.has(w.id))
+          .slice(0, count)
   return targets.map((w) => buildQuestion(w, library, format, rng))
 }
